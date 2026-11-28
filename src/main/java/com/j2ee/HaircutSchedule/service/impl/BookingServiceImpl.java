@@ -190,7 +190,7 @@ public class BookingServiceImpl implements BookingService {
         if(bookingDate.isBefore(LocalDate.now(clock)))
             throw new IllegalArgumentException("Booking date must not be from the past");
 
-        if (serviceIds.isEmpty())
+        if (serviceIds == null || serviceIds.isEmpty())
             throw new IllegalArgumentException("At least one service is required");
 
         if (new HashSet<>(serviceIds).size() != serviceIds.size())
@@ -278,6 +278,15 @@ public class BookingServiceImpl implements BookingService {
                 .orElseThrow(() -> new ResourceNotFoundException("Cannot find booking with id: " + bookingId));
 
         assertCanUpdateBookingStatus(currentUser, booking);
+
+        // Completed and cancelled bookings are terminal and cannot be reopened.
+        if ((booking.getStatus() == BookingStatus.COMPLETED
+                || booking.getStatus() == BookingStatus.CANCELLED)
+                && status != booking.getStatus()) {
+            throw new IllegalArgumentException(
+                    "Completed or cancelled bookings cannot change status"
+            );
+        }
 
         booking.setStatus(status);
 

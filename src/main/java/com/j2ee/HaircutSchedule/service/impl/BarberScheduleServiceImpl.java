@@ -116,17 +116,40 @@ public class BarberScheduleServiceImpl implements BarberScheduleService {
             LocalTime endTime,
             Boolean isOff
     ) {
-        assertCanAccessBarber(currentUser, barberId);
-
-        if (currentUser.getRole().equals(UserRole.BARBER) && !currentUser.getId().equals(barberId))
+        // Apply the barber-specific ownership rule first so attempts to create another barber's schedule
+        // produce the expected validation error instead of the generic access-denied response.
+        if (currentUser != null
+                && currentUser.getRole() == UserRole.BARBER
+                && !currentUser.getId().equals(barberId)) {
             throw new IllegalArgumentException(
                     "Barber can only create their own schedules"
             );
+        }
+
+        assertCanAccessBarber(currentUser, barberId);
 
         User barber = getBarberById(barberId);
 
         Integer validDayOfWeek = ValidationUtils.requireDateOfWeek(dayOfWeek);
         ValidationUtils.requireValidTimeRange(startTime, endTime);
+
+        // Keep prior shifts active so adding one does not hide valid booking times; reject overlaps to avoid duplicate slots.
+        if (Boolean.FALSE.equals(isOff)) {
+            boolean overlapsExistingSchedule = scheduleRepository
+                    .findByBarber_IdAndDateOfWeekOrderByStartTimeAsc(barberId, validDayOfWeek)
+                    .stream()
+                    .filter(existing -> !existing.isOff())
+                    .anyMatch(existing ->
+                            startTime.isBefore(existing.getEndTime())
+                                    && endTime.isAfter(existing.getStartTime())
+                    );
+
+            if (overlapsExistingSchedule) {
+                throw new IllegalArgumentException(
+                        "Schedule overlaps with an existing working schedule"
+                );
+            }
+        }
 
         BarberSchedule schedule = BarberSchedule.builder()
                 .barber(barber)
@@ -136,10 +159,7 @@ public class BarberScheduleServiceImpl implements BarberScheduleService {
                 .isOff(isOff)
                 .build();
 
-        BarberSchedule savedSchedule = scheduleRepository.saveAndFlush(schedule);
-
-        if(!schedule.isOff())
-            setOtherScheduleOff(savedSchedule);
+        scheduleRepository.saveAndFlush(schedule);
 
         return scheduleMapper.toResponse(schedule);
     }
@@ -222,12 +242,16 @@ public class BarberScheduleServiceImpl implements BarberScheduleService {
             Integer barberId,
             Integer scheduleId
     ) {
-        assertCanAccessBarber(currentUser, barberId);
-
-        if (currentUser.getRole().equals(UserRole.BARBER) && !currentUser.getId().equals(barberId))
+        // Match create behavior: distinguish a barber managing another barber's schedule from general unauthorized access.
+        if (currentUser != null
+                && currentUser.getRole() == UserRole.BARBER
+                && !currentUser.getId().equals(barberId)) {
             throw new IllegalArgumentException(
                     "Barber can only delete their own schedules"
             );
+        }
+
+        assertCanAccessBarber(currentUser, barberId);
 
         BarberSchedule schedule = getBarberScheduleById(scheduleId, barberId);
 
@@ -312,25 +336,20 @@ public class BarberScheduleServiceImpl implements BarberScheduleService {
     }
 
     private User getBarberById(Integer id){
-        return userRepository.findById(id)
+        User barber = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Cannot find Barber with id: " + id));
+
+        // Schedules are only valid for barber accounts; reject other roles before creating a schedule.
+        if (barber.getRole() != UserRole.BARBER) {
+            throw new ResourceNotFoundException("Cannot find Barber with id: " + id);
+        }
+
+        return barber;
     }
 
     private BarberSchedule getBarberScheduleById(Integer id, Integer barberId){
         return scheduleRepository.findByIdAndBarber_Id(id, barberId)
                 .orElseThrow(() -> new ResourceNotFoundException("Cannot find Barber's Schedule with id: " + id));
-    }
-
-    private void setOtherScheduleOff(BarberSchedule schedule){
-        List<BarberSchedule> schedules = scheduleRepository.findByBarber_IdAndDateOfWeekOrderByStartTimeAsc(
-                schedule.getBarber().getId(), schedule.getDateOfWeek()
-        );
-
-        for(BarberSchedule s : schedules){
-            if(s.getId().equals(schedule.getId()))
-                continue;
-            s.setOff(true);
-        }
     }
 
     private void assertCanAccessBarber(
