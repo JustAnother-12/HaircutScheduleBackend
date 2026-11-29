@@ -336,15 +336,8 @@ public class BarberScheduleServiceImpl implements BarberScheduleService {
     }
 
     private User getBarberById(Integer id){
-        User barber = userRepository.findById(id)
+        return userRepository.findByIdAndRole(id, UserRole.BARBER)
                 .orElseThrow(() -> new ResourceNotFoundException("Cannot find Barber with id: " + id));
-
-        // Schedules are only valid for barber accounts; reject other roles before creating a schedule.
-        if (barber.getRole() != UserRole.BARBER) {
-            throw new ResourceNotFoundException("Cannot find Barber with id: " + id);
-        }
-
-        return barber;
     }
 
     private BarberSchedule getBarberScheduleById(Integer id, Integer barberId){
