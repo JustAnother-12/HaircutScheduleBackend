@@ -47,7 +47,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class TestcaseBookingScheduleTest {
+class BookingScheduleTest {
 
     @Mock private BookingRepository bookingRepository;
     @Mock private BarberScheduleRepository scheduleRepository;
