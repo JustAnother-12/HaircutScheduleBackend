@@ -277,16 +277,7 @@ public class BookingServiceImpl implements BookingService {
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Cannot find booking with id: " + bookingId));
 
-        assertCanUpdateBookingStatus(currentUser, booking);
-
-        // Completed and cancelled bookings are terminal and cannot be reopened.
-        if ((booking.getStatus() == BookingStatus.COMPLETED
-                || booking.getStatus() == BookingStatus.CANCELLED)
-                && status != booking.getStatus()) {
-            throw new IllegalArgumentException(
-                    "Completed or cancelled bookings cannot change status"
-            );
-        }
+        assertCanUpdateBookingStatus(currentUser, booking, status);
 
         booking.setStatus(status);
 
@@ -486,21 +477,28 @@ public class BookingServiceImpl implements BookingService {
 
     private void assertCanUpdateBookingStatus(
             User currentUser,
-            Booking booking
+            Booking booking,
+            BookingStatus status
     ) {
-        if (currentUser.getRole() == UserRole.ADMIN) {
-            return;
+        if (currentUser.getRole() != UserRole.ADMIN) {
+            boolean isAssignedBarber =
+                    currentUser.getRole() == UserRole.BARBER
+                            && currentUser.getId().equals(
+                            booking.getBarber().getId()
+                    );
+
+            if (!isAssignedBarber) {
+                throw new AccessDeniedException(
+                        "Only the assigned barber or admin can update booking status"
+                );
+            }
         }
 
-        boolean isAssignedBarber =
-                currentUser.getRole() == UserRole.BARBER
-                        && currentUser.getId().equals(
-                        booking.getBarber().getId()
-                );
-
-        if (!isAssignedBarber) {
-            throw new AccessDeniedException(
-                    "Only the assigned barber or admin can update booking status"
+        if ((booking.getStatus() == BookingStatus.COMPLETED
+                || booking.getStatus() == BookingStatus.CANCELLED)
+                && status != booking.getStatus()) {
+            throw new IllegalArgumentException(
+                    "Completed or cancelled bookings cannot change status"
             );
         }
     }

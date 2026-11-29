@@ -95,7 +95,7 @@ class TestcaseBookingScheduleTest {
     }
 
     // Booking - list and access
-    @Test void BS_001_getBookings_adminCanViewAll() {
+    @Test void getBookings_adminCanViewAll() {
         User admin = user(1, UserRole.ADMIN);
         Booking booking = booking(10, user(2, UserRole.CUSTOMER), user(3, UserRole.BARBER), BookingStatus.PENDING);
         when(bookingRepository.findAll(any(Specification.class), any(Pageable.class)))
@@ -106,7 +106,7 @@ class TestcaseBookingScheduleTest {
         assertThat(result.pageInfo().total()).isEqualTo(1);
     }
 
-    @Test void BS_002_getBookings_barberOnlyViewsAssignedBookings() {
+    @Test void getBookings_barberOnlyViewsAssignedBookings() {
         User barber = user(3, UserRole.BARBER);
         when(bookingRepository.findAll(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(), org.springframework.data.domain.PageRequest.of(0, 10), 0));
@@ -114,33 +114,33 @@ class TestcaseBookingScheduleTest {
         verify(bookingRepository).findAll(any(Specification.class), any(Pageable.class));
     }
 
-    @Test void BS_003_getBookings_customerCannotFilterAnotherCustomer() {
+    @Test void getBookings_customerCannotFilterAnotherCustomer() {
         assertThatThrownBy(() -> bookingService.getAllBookings(user(2, UserRole.CUSTOMER), 1, 10, null, null, null, 99))
                 .isInstanceOf(AccessDeniedException.class);
         verifyNoInteractions(bookingRepository);
     }
 
-    @Test void BS_004_getBookings_barberCannotFilterAnotherBarber() {
+    @Test void getBookings_barberCannotFilterAnotherBarber() {
         assertThatThrownBy(() -> bookingService.getAllBookings(user(3, UserRole.BARBER), 1, 10, null, null, 99, null))
                 .isInstanceOf(AccessDeniedException.class);
         verifyNoInteractions(bookingRepository);
     }
 
-    @Test void BS_005_getBookings_filterByDateAndStatus() {
+    @Test void getBookings_filterByDateAndStatus() {
         when(bookingRepository.findAll(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(), org.springframework.data.domain.PageRequest.of(0, 10), 0));
         bookingService.getAllBookings(user(1, UserRole.ADMIN), 1, 10, today, BookingStatus.PENDING, null, null);
         verify(bookingRepository).findAll(any(Specification.class), any(Pageable.class));
     }
 
-    @Test void BS_006_getBookings_adminFilterByBarberAndCustomer() {
+    @Test void getBookings_adminFilterByBarberAndCustomer() {
         when(bookingRepository.findAll(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(), org.springframework.data.domain.PageRequest.of(0, 10), 0));
         bookingService.getAllBookings(user(1, UserRole.ADMIN), 1, 10, null, null, 3, 2);
         verify(bookingRepository).findAll(any(Specification.class), any(Pageable.class));
     }
 
-    @Test void BS_007_getBookingById_customerOwner_success() {
+    @Test void getBookingById_customerOwner_success() {
         User customer = user(2, UserRole.CUSTOMER);
         Booking booking = booking(10, customer, user(3, UserRole.BARBER), BookingStatus.PENDING);
         when(bookingRepository.findById(10)).thenReturn(Optional.of(booking));
@@ -148,7 +148,7 @@ class TestcaseBookingScheduleTest {
         assertThat(bookingService.getBookingById(customer, 10).id()).isEqualTo(10);
     }
 
-    @Test void BS_008_getBookingById_assignedBarber_success() {
+    @Test void getBookingById_assignedBarber_success() {
         User barber = user(3, UserRole.BARBER);
         Booking booking = booking(10, user(2, UserRole.CUSTOMER), barber, BookingStatus.PENDING);
         when(bookingRepository.findById(10)).thenReturn(Optional.of(booking));
@@ -156,14 +156,14 @@ class TestcaseBookingScheduleTest {
         assertThat(bookingService.getBookingById(barber, 10).id()).isEqualTo(10);
     }
 
-    @Test void BS_009_getBookingById_admin_success() {
+    @Test void getBookingById_admin_success() {
         Booking booking = booking(10, user(2, UserRole.CUSTOMER), user(3, UserRole.BARBER), BookingStatus.PENDING);
         when(bookingRepository.findById(10)).thenReturn(Optional.of(booking));
         when(bookingMapper.toResponse(booking)).thenReturn(BookingResponse.builder().id(10).build());
         assertThat(bookingService.getBookingById(user(1, UserRole.ADMIN), 10).id()).isEqualTo(10);
     }
 
-    @Test void BS_010_getBookingById_otherCustomer_denied() {
+    @Test void getBookingById_otherCustomer_denied() {
         Booking booking = booking(10, user(2, UserRole.CUSTOMER), user(3, UserRole.BARBER), BookingStatus.PENDING);
         when(bookingRepository.findById(10)).thenReturn(Optional.of(booking));
         assertThatThrownBy(() -> bookingService.getBookingById(user(99, UserRole.CUSTOMER), 10))
@@ -171,7 +171,7 @@ class TestcaseBookingScheduleTest {
         verify(bookingMapper, never()).toResponse(any());
     }
 
-    @Test void BS_011_getBookingById_unassignedBarber_denied() {
+    @Test void getBookingById_unassignedBarber_denied() {
         Booking booking = booking(10, user(2, UserRole.CUSTOMER), user(3, UserRole.BARBER), BookingStatus.PENDING);
         when(bookingRepository.findById(10)).thenReturn(Optional.of(booking));
         assertThatThrownBy(() -> bookingService.getBookingById(user(99, UserRole.BARBER), 10))
@@ -179,14 +179,14 @@ class TestcaseBookingScheduleTest {
         verify(bookingMapper, never()).toResponse(any());
     }
 
-    @Test void BS_012_getBookingById_notFound_throwsException() {
+    @Test void getBookingById_notFound_throwsException() {
         when(bookingRepository.findById(404)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> bookingService.getBookingById(user(1, UserRole.ADMIN), 404))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
     // Booking - create
-    @Test void BS_013_createBooking_inactiveBarber_rejected() {
+    @Test void createBooking_inactiveBarber_rejected() {
         User barber = user(3, UserRole.BARBER); barber.setActive(false);
         when(userRepository.findByIdAndRole(3, UserRole.BARBER)).thenReturn(Optional.of(barber));
         assertThatThrownBy(() -> bookingService.createBooking(user(2, UserRole.CUSTOMER), 3, today, LocalTime.of(9, 0), List.of(1)))
@@ -194,35 +194,35 @@ class TestcaseBookingScheduleTest {
         verify(bookingRepository, never()).save(any());
     }
 
-    @Test void BS_014_createBooking_barberNotFound_rejected() {
+    @Test void createBooking_barberNotFound_rejected() {
         when(userRepository.findByIdAndRole(404, UserRole.BARBER)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> bookingService.createBooking(user(2, UserRole.CUSTOMER), 404, today, LocalTime.of(9, 0), List.of(1)))
                 .isInstanceOf(ResourceNotFoundException.class);
         verify(bookingRepository, never()).save(any());
     }
 
-    @Test void BS_015_createBooking_pastDate_rejected() {
+    @Test void createBooking_pastDate_rejected() {
         when(userRepository.findByIdAndRole(3, UserRole.BARBER)).thenReturn(Optional.of(user(3, UserRole.BARBER)));
         assertThatThrownBy(() -> bookingService.createBooking(user(2, UserRole.CUSTOMER), 3, today.minusDays(1), LocalTime.of(9, 0), List.of(1)))
                 .isInstanceOf(IllegalArgumentException.class);
         verify(bookingRepository, never()).save(any());
     }
 
-    @Test void BS_016_createBooking_emptyServiceIds_rejected() {
+    @Test void createBooking_emptyServiceIds_rejected() {
         when(userRepository.findByIdAndRole(3, UserRole.BARBER)).thenReturn(Optional.of(user(3, UserRole.BARBER)));
         assertThatThrownBy(() -> bookingService.createBooking(user(2, UserRole.CUSTOMER), 3, today, LocalTime.of(9, 0), List.of()))
                 .isInstanceOf(IllegalArgumentException.class);
         verify(bookingRepository, never()).save(any());
     }
 
-    @Test void BS_017_createBooking_duplicateServiceIds_rejected() {
+    @Test void createBooking_duplicateServiceIds_rejected() {
         when(userRepository.findByIdAndRole(3, UserRole.BARBER)).thenReturn(Optional.of(user(3, UserRole.BARBER)));
         assertThatThrownBy(() -> bookingService.createBooking(user(2, UserRole.CUSTOMER), 3, today, LocalTime.of(9, 0), List.of(1, 1)))
                 .isInstanceOf(IllegalArgumentException.class);
         verify(bookingRepository, never()).save(any());
     }
 
-    @Test void BS_018_createBooking_unknownServiceId_rejected() {
+    @Test void createBooking_unknownServiceId_rejected() {
         when(userRepository.findByIdAndRole(3, UserRole.BARBER)).thenReturn(Optional.of(user(3, UserRole.BARBER)));
         when(serviceRepository.findAllById(List.of(1, 404))).thenReturn(List.of(service(1, "Cut", 30, BigDecimal.valueOf(100))));
         assertThatThrownBy(() -> bookingService.createBooking(user(2, UserRole.CUSTOMER), 3, today, LocalTime.of(9, 0), List.of(1, 404)))
@@ -230,7 +230,7 @@ class TestcaseBookingScheduleTest {
         verify(bookingRepository, never()).save(any());
     }
 
-    @Test void BS_019_createBooking_durationCrossesMidnight_rejected() {
+    @Test void createBooking_durationCrossesMidnight_rejected() {
         User barber = user(3, UserRole.BARBER);
         when(userRepository.findByIdAndRole(3, UserRole.BARBER)).thenReturn(Optional.of(barber));
         when(serviceRepository.findAllById(List.of(1))).thenReturn(List.of(service(1, "Late", 180, BigDecimal.valueOf(100))));
@@ -239,7 +239,7 @@ class TestcaseBookingScheduleTest {
         verify(bookingRepository, never()).save(any());
     }
 
-    @Test void BS_020_createBooking_barberDoesNotWorkOnDate_rejected() {
+    @Test void createBooking_barberDoesNotWorkOnDate_rejected() {
         when(userRepository.findByIdAndRole(3, UserRole.BARBER)).thenReturn(Optional.of(user(3, UserRole.BARBER)));
         when(serviceRepository.findAllById(List.of(1))).thenReturn(List.of(service(1, "Cut", 30, BigDecimal.valueOf(100))));
         when(scheduleRepository.findByBarber_IdAndDateOfWeekAndIsOffOrderByStartTimeAsc(3, today.getDayOfWeek().getValue() - 1, false))
@@ -249,7 +249,7 @@ class TestcaseBookingScheduleTest {
         verify(bookingRepository, never()).save(any());
     }
 
-    @Test void BS_021_createBooking_outsideSchedule_rejected() {
+    @Test void createBooking_outsideSchedule_rejected() {
         User barber = user(3, UserRole.BARBER);
         when(userRepository.findByIdAndRole(3, UserRole.BARBER)).thenReturn(Optional.of(barber));
         when(serviceRepository.findAllById(List.of(1))).thenReturn(List.of(service(1, "Cut", 30, BigDecimal.valueOf(100))));
@@ -261,7 +261,7 @@ class TestcaseBookingScheduleTest {
         verify(bookingRepository, never()).save(any());
     }
 
-    @Test void BS_022_createBooking_exactlyWithinSchedule_success() {
+    @Test void createBooking_exactlyWithinSchedule_success() {
         User customer = user(2, UserRole.CUSTOMER);
         User barber = user(3, UserRole.BARBER);
         int dow = today.getDayOfWeek().getValue() - 1;
@@ -275,7 +275,7 @@ class TestcaseBookingScheduleTest {
         assertThat(bookingService.createBooking(customer, 3, today, LocalTime.of(9, 0), List.of(1)).id()).isEqualTo(10);
     }
 
-    @Test void BS_023_createBooking_withMultipleServices_calculatesTotals() {
+    @Test void createBooking_withMultipleServices_calculatesTotals() {
         User customer = user(2, UserRole.CUSTOMER);
         User barber = user(3, UserRole.BARBER);
         int dow = today.getDayOfWeek().getValue() - 1;
@@ -296,7 +296,7 @@ class TestcaseBookingScheduleTest {
         assertThat(saved.getBookingServices()).hasSize(2);
     }
 
-    @Test void BS_024_createBooking_nullServiceIds_rejected() {
+    @Test void createBooking_nullServiceIds_rejected() {
         when(userRepository.findByIdAndRole(3, UserRole.BARBER)).thenReturn(Optional.of(user(3, UserRole.BARBER)));
         assertThatThrownBy(() -> bookingService.createBooking(user(2, UserRole.CUSTOMER), 3, today, LocalTime.of(9, 0), null))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -304,14 +304,14 @@ class TestcaseBookingScheduleTest {
     }
 
     // Booking - status/cancel/reschedule
-    @Test void BS_025_updateBookingStatus_nullStatus_rejected() {
+    @Test void updateBookingStatus_nullStatus_rejected() {
         Booking booking = booking(10, user(2, UserRole.CUSTOMER), user(3, UserRole.BARBER), BookingStatus.PENDING);
         assertThatThrownBy(() -> bookingService.updateBookingStatus(user(3, UserRole.BARBER), 10, null))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThat(booking.getStatus()).isEqualTo(BookingStatus.PENDING);
     }
 
-    @Test void BS_026_updateBookingStatus_customerDenied() {
+    @Test void updateBookingStatus_customerDenied() {
         Booking booking = booking(10, user(2, UserRole.CUSTOMER), user(3, UserRole.BARBER), BookingStatus.PENDING);
         when(bookingRepository.findById(10)).thenReturn(Optional.of(booking));
         assertThatThrownBy(() -> bookingService.updateBookingStatus(user(2, UserRole.CUSTOMER), 10, BookingStatus.CONFIRMED))
@@ -319,13 +319,13 @@ class TestcaseBookingScheduleTest {
         assertThat(booking.getStatus()).isEqualTo(BookingStatus.PENDING);
     }
 
-    @Test void BS_027_updateBookingStatus_bookingNotFound() {
+    @Test void updateBookingStatus_bookingNotFound() {
         when(bookingRepository.findById(404)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> bookingService.updateBookingStatus(user(1, UserRole.ADMIN), 404, BookingStatus.CONFIRMED))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
-    @Test void BS_028_updateBookingStatus_completedCannotReturnToPending() {
+    @Test void updateBookingStatus_completedCannotReturnToPending() {
         Booking booking = booking(10, user(2, UserRole.CUSTOMER), user(3, UserRole.BARBER), BookingStatus.COMPLETED);
         when(bookingRepository.findById(10)).thenReturn(Optional.of(booking));
         assertThatThrownBy(() -> bookingService.updateBookingStatus(user(1, UserRole.ADMIN), 10, BookingStatus.PENDING))
@@ -333,7 +333,7 @@ class TestcaseBookingScheduleTest {
         assertThat(booking.getStatus()).isEqualTo(BookingStatus.COMPLETED);
     }
 
-    @Test void BS_029_cancelBooking_customerOwner_success() {
+    @Test void cancelBooking_customerOwner_success() {
         User customer = user(2, UserRole.CUSTOMER);
         Booking booking = booking(10, customer, user(3, UserRole.BARBER), BookingStatus.PENDING);
         when(bookingRepository.findById(10)).thenReturn(Optional.of(booking));
@@ -342,7 +342,7 @@ class TestcaseBookingScheduleTest {
         assertThat(booking.getStatus()).isEqualTo(BookingStatus.CANCELLED);
     }
 
-    @Test void BS_030_cancelBooking_assignedBarber_success() {
+    @Test void cancelBooking_assignedBarber_success() {
         User barber = user(3, UserRole.BARBER);
         Booking booking = booking(10, user(2, UserRole.CUSTOMER), barber, BookingStatus.PENDING);
         when(bookingRepository.findById(10)).thenReturn(Optional.of(booking));
@@ -350,7 +350,7 @@ class TestcaseBookingScheduleTest {
         assertThat(booking.getStatus()).isEqualTo(BookingStatus.CANCELLED);
     }
 
-    @Test void BS_031_cancelBooking_otherCustomer_denied() {
+    @Test void cancelBooking_otherCustomer_denied() {
         Booking booking = booking(10, user(2, UserRole.CUSTOMER), user(3, UserRole.BARBER), BookingStatus.PENDING);
         when(bookingRepository.findById(10)).thenReturn(Optional.of(booking));
         assertThatThrownBy(() -> bookingService.cancelBooking(user(99, UserRole.CUSTOMER), 10))
@@ -358,7 +358,7 @@ class TestcaseBookingScheduleTest {
         assertThat(booking.getStatus()).isEqualTo(BookingStatus.PENDING);
     }
 
-    @Test void BS_032_cancelBooking_otherBarber_denied() {
+    @Test void cancelBooking_otherBarber_denied() {
         Booking booking = booking(10, user(2, UserRole.CUSTOMER), user(3, UserRole.BARBER), BookingStatus.PENDING);
         when(bookingRepository.findById(10)).thenReturn(Optional.of(booking));
         assertThatThrownBy(() -> bookingService.cancelBooking(user(99, UserRole.BARBER), 10))
@@ -366,7 +366,7 @@ class TestcaseBookingScheduleTest {
         assertThat(booking.getStatus()).isEqualTo(BookingStatus.PENDING);
     }
 
-    @Test void BS_033_cancelBooking_alreadyCancelled_rejected() {
+    @Test void cancelBooking_alreadyCancelled_rejected() {
         Booking booking = booking(10, user(2, UserRole.CUSTOMER), user(3, UserRole.BARBER), BookingStatus.CANCELLED);
         when(bookingRepository.findById(10)).thenReturn(Optional.of(booking));
         assertThatThrownBy(() -> bookingService.cancelBooking(user(1, UserRole.ADMIN), 10))
@@ -374,7 +374,7 @@ class TestcaseBookingScheduleTest {
         assertThat(booking.getStatus()).isEqualTo(BookingStatus.CANCELLED);
     }
 
-    @Test void BS_034_rescheduleBooking_ownerChangesStartTime_success() {
+    @Test void rescheduleBooking_ownerChangesStartTime_success() {
         User customer = user(2, UserRole.CUSTOMER);
         User barber = user(3, UserRole.BARBER);
         Booking booking = booking(10, customer, barber, BookingStatus.PENDING);
@@ -388,7 +388,7 @@ class TestcaseBookingScheduleTest {
         assertThat(booking.getEndTime()).isEqualTo(LocalTime.of(10, 30));
     }
 
-    @Test void BS_035_rescheduleBooking_ownerChangesDate_success() {
+    @Test void rescheduleBooking_ownerChangesDate_success() {
         User customer = user(2, UserRole.CUSTOMER);
         User barber = user(3, UserRole.BARBER);
         Booking booking = booking(10, customer, barber, BookingStatus.PENDING);
@@ -403,7 +403,7 @@ class TestcaseBookingScheduleTest {
         assertThat(booking.getStartTime()).isEqualTo(LocalTime.of(9, 0));
     }
 
-    @Test void BS_036_rescheduleBooking_adminCanReschedule() {
+    @Test void rescheduleBooking_adminCanReschedule() {
         User barber = user(3, UserRole.BARBER);
         Booking booking = booking(10, user(2, UserRole.CUSTOMER), barber, BookingStatus.PENDING);
         int dow = today.getDayOfWeek().getValue() - 1;
@@ -415,7 +415,7 @@ class TestcaseBookingScheduleTest {
         assertThat(booking.getStartTime()).isEqualTo(LocalTime.of(10, 0));
     }
 
-    @Test void BS_037_rescheduleBooking_otherCustomer_denied() {
+    @Test void rescheduleBooking_otherCustomer_denied() {
         Booking booking = booking(10, user(2, UserRole.CUSTOMER), user(3, UserRole.BARBER), BookingStatus.PENDING);
         when(bookingRepository.findById(10)).thenReturn(Optional.of(booking));
         assertThatThrownBy(() -> bookingService.updateBookingSchedule(user(99, UserRole.CUSTOMER), 10,
@@ -423,7 +423,7 @@ class TestcaseBookingScheduleTest {
         assertThat(booking.getBookingDate()).isEqualTo(today);
     }
 
-    @Test void BS_038_rescheduleBooking_barberDenied() {
+    @Test void rescheduleBooking_barberDenied() {
         User barber = user(3, UserRole.BARBER);
         Booking booking = booking(10, user(2, UserRole.CUSTOMER), barber, BookingStatus.PENDING);
         when(bookingRepository.findById(10)).thenReturn(Optional.of(booking));
@@ -431,7 +431,7 @@ class TestcaseBookingScheduleTest {
                 ArgumentValue.ofNullable(today.plusDays(1)), ArgumentValue.omitted())).isInstanceOf(AccessDeniedException.class);
     }
 
-    @Test void BS_039_rescheduleBooking_completedBooking_rejected() {
+    @Test void rescheduleBooking_completedBooking_rejected() {
         Booking booking = booking(10, user(2, UserRole.CUSTOMER), user(3, UserRole.BARBER), BookingStatus.COMPLETED);
         when(bookingRepository.findById(10)).thenReturn(Optional.of(booking));
         assertThatThrownBy(() -> bookingService.updateBookingSchedule(user(1, UserRole.ADMIN), 10,
@@ -439,14 +439,14 @@ class TestcaseBookingScheduleTest {
         assertThat(booking.getBookingDate()).isEqualTo(today);
     }
 
-    @Test void BS_040_rescheduleBooking_cancelledBooking_rejected() {
+    @Test void rescheduleBooking_cancelledBooking_rejected() {
         Booking booking = booking(10, user(2, UserRole.CUSTOMER), user(3, UserRole.BARBER), BookingStatus.CANCELLED);
         when(bookingRepository.findById(10)).thenReturn(Optional.of(booking));
         assertThatThrownBy(() -> bookingService.updateBookingSchedule(user(1, UserRole.ADMIN), 10,
                 ArgumentValue.ofNullable(today.plusDays(1)), ArgumentValue.omitted())).isInstanceOf(IllegalArgumentException.class);
     }
 
-    @Test void BS_041_rescheduleBooking_overlappingOtherBooking_rejected() {
+    @Test void rescheduleBooking_overlappingOtherBooking_rejected() {
         User customer = user(2, UserRole.CUSTOMER);
         User barber = user(3, UserRole.BARBER);
         Booking booking = booking(10, customer, barber, BookingStatus.PENDING);
@@ -463,7 +463,7 @@ class TestcaseBookingScheduleTest {
         assertThat(booking.getStartTime()).isEqualTo(LocalTime.of(9, 0));
     }
 
-    @Test void BS_042_rescheduleBooking_excludesCurrentBooking() {
+    @Test void rescheduleBooking_excludesCurrentBooking() {
         User customer = user(2, UserRole.CUSTOMER);
         User barber = user(3, UserRole.BARBER);
         Booking booking = booking(10, customer, barber, BookingStatus.PENDING);
@@ -476,7 +476,7 @@ class TestcaseBookingScheduleTest {
         assertThat(booking.getStartTime()).isEqualTo(LocalTime.of(9, 0));
     }
 
-    @Test void BS_043_rescheduleBooking_bookingOutsideSchedule_rejected() {
+    @Test void rescheduleBooking_bookingOutsideSchedule_rejected() {
         User customer = user(2, UserRole.CUSTOMER);
         User barber = user(3, UserRole.BARBER);
         Booking booking = booking(10, customer, barber, BookingStatus.PENDING);
@@ -489,7 +489,7 @@ class TestcaseBookingScheduleTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
-    @Test void BS_044_rescheduleBooking_crossesMidnight_rejected() {
+    @Test void rescheduleBooking_crossesMidnight_rejected() {
         User customer = user(2, UserRole.CUSTOMER);
         User barber = user(3, UserRole.BARBER);
         Booking booking = booking(10, customer, barber, BookingStatus.PENDING);
@@ -501,7 +501,7 @@ class TestcaseBookingScheduleTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
-    @Test void BS_045_assignedBarber_canConfirmBooking() {
+    @Test void assignedBarber_canConfirmBooking() {
         User barber = user(3, UserRole.BARBER);
         Booking booking = booking(10, user(2, UserRole.CUSTOMER), barber, BookingStatus.PENDING);
         when(bookingRepository.findById(10)).thenReturn(Optional.of(booking));
@@ -509,14 +509,14 @@ class TestcaseBookingScheduleTest {
         assertThat(booking.getStatus()).isEqualTo(BookingStatus.CONFIRMED);
     }
 
-    @Test void BS_046_admin_canCompleteConfirmedBooking() {
+    @Test void admin_canCompleteConfirmedBooking() {
         Booking booking = booking(10, user(2, UserRole.CUSTOMER), user(3, UserRole.BARBER), BookingStatus.CONFIRMED);
         when(bookingRepository.findById(10)).thenReturn(Optional.of(booking));
         bookingService.updateBookingStatus(user(1, UserRole.ADMIN), 10, BookingStatus.COMPLETED);
         assertThat(booking.getStatus()).isEqualTo(BookingStatus.COMPLETED);
     }
 
-    @Test void BS_047_anotherBarber_cannotUpdateBooking() {
+    @Test void anotherBarber_cannotUpdateBooking() {
         Booking booking = booking(10, user(2, UserRole.CUSTOMER), user(3, UserRole.BARBER), BookingStatus.PENDING);
         when(bookingRepository.findById(10)).thenReturn(Optional.of(booking));
         assertThatThrownBy(() -> bookingService.updateBookingStatus(user(99, UserRole.BARBER), 10, BookingStatus.CONFIRMED))
@@ -524,7 +524,7 @@ class TestcaseBookingScheduleTest {
         assertThat(booking.getStatus()).isEqualTo(BookingStatus.PENDING);
     }
 
-    @Test void BS_048_completedBooking_cannotBeCancelled() {
+    @Test void completedBooking_cannotBeCancelled() {
         Booking booking = booking(10, user(2, UserRole.CUSTOMER), user(3, UserRole.BARBER), BookingStatus.COMPLETED);
         when(bookingRepository.findById(10)).thenReturn(Optional.of(booking));
         assertThatThrownBy(() -> bookingService.cancelBooking(user(1, UserRole.ADMIN), 10))
@@ -533,7 +533,7 @@ class TestcaseBookingScheduleTest {
     }
 
     // Barber schedule - list and access
-    @Test void BS_049_getSchedules_adminCanViewAnyBarber() {
+    @Test void getSchedules_adminCanViewAnyBarber() {
         User admin = user(1, UserRole.ADMIN);
         BarberSchedule schedule = schedule(10, user(3, UserRole.BARBER), 0, LocalTime.of(8, 0), LocalTime.of(18, 0), false);
         when(scheduleRepository.findAll(any(Specification.class), any(Pageable.class)))
@@ -544,42 +544,42 @@ class TestcaseBookingScheduleTest {
         assertThat(result.pageInfo().total()).isEqualTo(1);
     }
 
-    @Test void BS_050_getSchedules_filterByDateOfWeek() {
+    @Test void getSchedules_filterByDateOfWeek() {
         when(scheduleRepository.findAll(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(), org.springframework.data.domain.PageRequest.of(0, 10), 0));
         scheduleService.getAllBarberSchedules(user(1, UserRole.ADMIN), 3, 1, 10, 2, null);
         verify(scheduleRepository).findAll(any(Specification.class), any(Pageable.class));
     }
 
-    @Test void BS_051_getSchedules_filterByIsOff() {
+    @Test void getSchedules_filterByIsOff() {
         when(scheduleRepository.findAll(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(), org.springframework.data.domain.PageRequest.of(0, 10), 0));
         scheduleService.getAllBarberSchedules(user(1, UserRole.ADMIN), 3, 1, 10, null, true);
         verify(scheduleRepository).findAll(any(Specification.class), any(Pageable.class));
     }
 
-    @Test void BS_052_getSchedules_invalidDateOfWeek_rejected() {
+    @Test void getSchedules_invalidDateOfWeek_rejected() {
         assertThatThrownBy(() -> scheduleService.getAllBarberSchedules(user(1, UserRole.ADMIN), 3, 1, 10, 7, null))
                 .isInstanceOf(IllegalArgumentException.class);
         verifyNoInteractions(scheduleRepository);
     }
 
-    @Test void BS_053_getSchedules_customerCannotAccess() {
+    @Test void getSchedules_customerCannotAccess() {
         assertThatThrownBy(() -> scheduleService.getAllBarberSchedules(user(2, UserRole.CUSTOMER), 3, 1, 10, null, null))
                 .isInstanceOf(AccessDeniedException.class);
         verifyNoInteractions(scheduleRepository);
     }
 
-    @Test void BS_054_getScheduleById_notFound_throwsException() {
+    @Test void getScheduleById_notFound_throwsException() {
         when(scheduleRepository.findById(404)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> scheduleService.getBarberScheduleById(404))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
     // Barber schedule - create/update/delete
-    @Test void BS_055_createSchedule_adminCreatesForBarber_success() {
+    @Test void createSchedule_adminCreatesForBarber_success() {
         User barber = user(3, UserRole.BARBER);
-        when(userRepository.findById(3)).thenReturn(Optional.of(barber));
+        when(userRepository.findByIdAndRole(3, UserRole.BARBER)).thenReturn(Optional.of(barber));
         when(scheduleRepository.saveAndFlush(any(BarberSchedule.class))).thenAnswer(i -> {
             BarberSchedule s = i.getArgument(0); s.setId(10); return s;
         });
@@ -595,25 +595,24 @@ class TestcaseBookingScheduleTest {
         assertThat(result.startTime()).isEqualTo(LocalTime.of(8, 0));
     }
 
-    @Test void BS_056_createSchedule_nonBarberTarget_rejected() {
+    @Test void createSchedule_nonBarberTarget_rejected() {
         User customer = user(2, UserRole.CUSTOMER);
-        when(userRepository.findById(2)).thenReturn(Optional.of(customer));
         assertThatThrownBy(() -> scheduleService.createBarberSchedule(
                 user(1, UserRole.ADMIN), 2, 0, LocalTime.of(8, 0), LocalTime.of(18, 0), false))
                 .isInstanceOf(ResourceNotFoundException.class);
         verify(scheduleRepository, never()).saveAndFlush(any());
     }
 
-    @Test void BS_057_createSchedule_barberCannotCreateForAnotherBarber() {
+    @Test void createSchedule_barberCannotCreateForAnotherBarber() {
         assertThatThrownBy(() -> scheduleService.createBarberSchedule(
                 user(3, UserRole.BARBER), 4, 0, LocalTime.of(8, 0), LocalTime.of(18, 0), false))
                 .isInstanceOf(IllegalArgumentException.class);
         verifyNoInteractions(scheduleRepository, userRepository);
     }
 
-    @Test void BS_058_createSchedule_isOffTrue_success() {
+    @Test void createSchedule_isOffTrue_success() {
         User barber = user(3, UserRole.BARBER);
-        when(userRepository.findById(3)).thenReturn(Optional.of(barber));
+        when(userRepository.findByIdAndRole(3, UserRole.BARBER)).thenReturn(Optional.of(barber));
         when(scheduleRepository.saveAndFlush(any(BarberSchedule.class))).thenAnswer(i -> {
             BarberSchedule s = i.getArgument(0); s.setId(10); return s;
         });
@@ -627,7 +626,7 @@ class TestcaseBookingScheduleTest {
         verify(scheduleRepository, never()).findByBarber_IdAndDateOfWeekOrderByStartTimeAsc(any(), any());
     }
 
-    @Test void BS_059_updateSchedule_onlyStartTime_success() {
+    @Test void updateSchedule_onlyStartTime_success() {
         User barber = user(3, UserRole.BARBER);
         BarberSchedule schedule = schedule(10, barber, 0, LocalTime.of(8, 0), LocalTime.of(18, 0), false);
         when(scheduleRepository.findByIdAndBarber_Id(10, 3)).thenReturn(Optional.of(schedule));
@@ -638,7 +637,7 @@ class TestcaseBookingScheduleTest {
         assertThat(schedule.getDateOfWeek()).isEqualTo(0);
     }
 
-    @Test void BS_060_updateSchedule_onlyEndTime_success() {
+    @Test void updateSchedule_onlyEndTime_success() {
         User barber = user(3, UserRole.BARBER);
         BarberSchedule schedule = schedule(10, barber, 0, LocalTime.of(8, 0), LocalTime.of(18, 0), false);
         when(scheduleRepository.findByIdAndBarber_Id(10, 3)).thenReturn(Optional.of(schedule));
@@ -648,7 +647,7 @@ class TestcaseBookingScheduleTest {
         assertThat(schedule.getStartTime()).isEqualTo(LocalTime.of(8, 0));
     }
 
-    @Test void BS_061_updateSchedule_onlyIsOff_success() {
+    @Test void updateSchedule_onlyIsOff_success() {
         User barber = user(3, UserRole.BARBER);
         BarberSchedule schedule = schedule(10, barber, 0, LocalTime.of(8, 0), LocalTime.of(18, 0), false);
         when(scheduleRepository.findByIdAndBarber_Id(10, 3)).thenReturn(Optional.of(schedule));
@@ -657,7 +656,7 @@ class TestcaseBookingScheduleTest {
         assertThat(schedule.isOff()).isTrue();
     }
 
-    @Test void BS_062_updateSchedule_explicitNullForStartTime_rejected() {
+    @Test void updateSchedule_explicitNullForStartTime_rejected() {
         User barber = user(3, UserRole.BARBER);
         BarberSchedule schedule = schedule(10, barber, 0, LocalTime.of(8, 0), LocalTime.of(18, 0), false);
         when(scheduleRepository.findByIdAndBarber_Id(10, 3)).thenReturn(Optional.of(schedule));
@@ -667,7 +666,7 @@ class TestcaseBookingScheduleTest {
         assertThat(schedule.getStartTime()).isEqualTo(LocalTime.of(8, 0));
     }
 
-    @Test void BS_063_updateSchedule_noFieldsProvided_rejected() {
+    @Test void updateSchedule_noFieldsProvided_rejected() {
         User barber = user(3, UserRole.BARBER);
         BarberSchedule schedule = schedule(10, barber, 0, LocalTime.of(8, 0), LocalTime.of(18, 0), false);
         when(scheduleRepository.findByIdAndBarber_Id(10, 3)).thenReturn(Optional.of(schedule));
@@ -676,7 +675,7 @@ class TestcaseBookingScheduleTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
-    @Test void BS_064_updateSchedule_scheduleNotBelongToBarber_rejected() {
+    @Test void updateSchedule_scheduleNotBelongToBarber_rejected() {
         User barber = user(3, UserRole.BARBER);
         when(scheduleRepository.findByIdAndBarber_Id(10, 3)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> scheduleService.updateBarberSchedule(barber, 3, 10, ArgumentValue.ofNullable(1),
@@ -684,7 +683,7 @@ class TestcaseBookingScheduleTest {
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
-    @Test void BS_065_deleteSchedule_validOwner_success() {
+    @Test void deleteSchedule_validOwner_success() {
         User barber = user(3, UserRole.BARBER);
         BarberSchedule schedule = schedule(10, barber, 0, LocalTime.of(8, 0), LocalTime.of(18, 0), false);
         when(scheduleRepository.findByIdAndBarber_Id(10, 3)).thenReturn(Optional.of(schedule));
@@ -692,31 +691,31 @@ class TestcaseBookingScheduleTest {
         verify(scheduleRepository).delete((BarberSchedule) schedule);
     }
 
-    @Test void BS_066_deleteSchedule_adminCanDeleteAnyBarberSchedule() {
+    @Test void deleteSchedule_adminCanDeleteAnyBarberSchedule() {
         BarberSchedule schedule = schedule(10, user(3, UserRole.BARBER), 0, LocalTime.of(8, 0), LocalTime.of(18, 0), false);
         when(scheduleRepository.findByIdAndBarber_Id(10, 3)).thenReturn(Optional.of(schedule));
         assertThat(scheduleService.deleteBarberSchedule(user(1, UserRole.ADMIN), 3, 10)).isTrue();
         verify(scheduleRepository).delete((BarberSchedule) schedule);
     }
 
-    @Test void BS_067_deleteSchedule_barberCannotDeleteOthersSchedule() {
+    @Test void deleteSchedule_barberCannotDeleteOthersSchedule() {
         User barber = user(3, UserRole.BARBER);
         assertThatThrownBy(() -> scheduleService.deleteBarberSchedule(barber, 4, 10))
                 .isInstanceOf(IllegalArgumentException.class);
         verifyNoInteractions(scheduleRepository);
     }
 
-    @Test void BS_068_deleteSchedule_scheduleNotFound_throwsException() {
+    @Test void deleteSchedule_scheduleNotFound_throwsException() {
         when(scheduleRepository.findByIdAndBarber_Id(404, 3)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> scheduleService.deleteBarberSchedule(user(3, UserRole.BARBER), 3, 404))
                 .isInstanceOf(ResourceNotFoundException.class);
         verify(scheduleRepository, never()).delete(any(BarberSchedule.class));
     }
 
-    @Test void BS_069_createSchedule_doesNotDisableOtherWorkingSchedules() {
+    @Test void createSchedule_doesNotDisableOtherWorkingSchedules() {
         User barber = user(3, UserRole.BARBER);
         BarberSchedule old = schedule(9, barber, 0, LocalTime.of(8, 0), LocalTime.of(12, 0), false);
-        when(userRepository.findById(3)).thenReturn(Optional.of(barber));
+        when(userRepository.findByIdAndRole(3, UserRole.BARBER)).thenReturn(Optional.of(barber));
         when(scheduleRepository.saveAndFlush(any(BarberSchedule.class))).thenAnswer(i -> {
             BarberSchedule s = i.getArgument(0); s.setId(10); return s;
         });
@@ -726,7 +725,7 @@ class TestcaseBookingScheduleTest {
         assertThat(old.isOff()).isFalse();
     }
 
-    @Test void BS_070_updateSchedule_changeTime_success() {
+    @Test void updateSchedule_changeTime_success() {
         User barber = user(3, UserRole.BARBER);
         BarberSchedule schedule = schedule(10, barber, 0, LocalTime.of(8, 0), LocalTime.of(12, 0), false);
         when(scheduleRepository.findByIdAndBarber_Id(10, 3)).thenReturn(Optional.of(schedule));
@@ -737,20 +736,20 @@ class TestcaseBookingScheduleTest {
         assertThat(schedule.getEndTime()).isEqualTo(LocalTime.of(13, 0));
     }
 
-    @Test void BS_071_createSchedule_validInput_success() {
-        BS_055_createSchedule_adminCreatesForBarber_success();
+    @Test void createSchedule_validInput_success() {
+        createSchedule_adminCreatesForBarber_success();
     }
 
-    @Test void BS_072_createSchedule_customerCannotCreateSchedule() {
+    @Test void createSchedule_customerCannotCreateSchedule() {
         assertThatThrownBy(() -> scheduleService.createBarberSchedule(
                 user(2, UserRole.CUSTOMER), 3, 0, LocalTime.of(8, 0), LocalTime.of(18, 0), false))
                 .isInstanceOf(AccessDeniedException.class);
         verifyNoInteractions(scheduleRepository, userRepository);
     }
 
-    @Test void BS_073_createSchedule_invalidTimeRange_throwsException() {
+    @Test void createSchedule_invalidTimeRange_throwsException() {
         User admin = user(1, UserRole.ADMIN);
-        when(userRepository.findById(3)).thenReturn(Optional.of(user(3, UserRole.BARBER)));
+        when(userRepository.findByIdAndRole(3, UserRole.BARBER)).thenReturn(Optional.of(user(3, UserRole.BARBER)));
         assertThatThrownBy(() -> scheduleService.createBarberSchedule(
                 admin, 3, 0, LocalTime.of(18, 0), LocalTime.of(8, 0), false))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -758,7 +757,7 @@ class TestcaseBookingScheduleTest {
     }
 
     // Available slots
-    @Test void BS_074_availableSlots_noSchedule_returnsEmpty() {
+    @Test void availableSlots_noSchedule_returnsEmpty() {
         int dow = today.getDayOfWeek().getValue() - 1;
         when(scheduleRepository.findByBarber_IdAndDateOfWeekAndIsOffOrderByStartTimeAsc(3, dow, false))
                 .thenReturn(List.of());
@@ -768,7 +767,7 @@ class TestcaseBookingScheduleTest {
         assertThat(result.slotDurationMinutes()).isEqualTo(30);
     }
 
-    @Test void BS_075_availableSlots_noBookings_returnsAllSlots() {
+    @Test void availableSlots_noBookings_returnsAllSlots() {
         User barber = user(3, UserRole.BARBER);
         int dow = today.getDayOfWeek().getValue() - 1;
         when(scheduleRepository.findByBarber_IdAndDateOfWeekAndIsOffOrderByStartTimeAsc(3, dow, false))
@@ -781,7 +780,7 @@ class TestcaseBookingScheduleTest {
                 new AvailableSlotResponse.TimeSlot(LocalTime.of(9, 30), LocalTime.of(10, 0)));
     }
 
-    @Test void BS_076_availableSlots_pendingBooking_excludesOverlap() {
+    @Test void availableSlots_pendingBooking_excludesOverlap() {
         User barber = user(3, UserRole.BARBER);
         int dow = today.getDayOfWeek().getValue() - 1;
         when(scheduleRepository.findByBarber_IdAndDateOfWeekAndIsOffOrderByStartTimeAsc(3, dow, false))
@@ -795,7 +794,7 @@ class TestcaseBookingScheduleTest {
                 new AvailableSlotResponse.TimeSlot(LocalTime.of(9, 30), LocalTime.of(10, 0)));
     }
 
-    @Test void BS_077_availableSlots_confirmedBooking_excludesOverlap() {
+    @Test void availableSlots_confirmedBooking_excludesOverlap() {
         User barber = user(3, UserRole.BARBER);
         int dow = today.getDayOfWeek().getValue() - 1;
         when(scheduleRepository.findByBarber_IdAndDateOfWeekAndIsOffOrderByStartTimeAsc(3, dow, false))
@@ -809,7 +808,7 @@ class TestcaseBookingScheduleTest {
                 new AvailableSlotResponse.TimeSlot(LocalTime.of(9, 30), LocalTime.of(10, 0)));
     }
 
-    @Test void BS_078_availableSlots_completedBooking_doesNotBlock() {
+    @Test void availableSlots_completedBooking_doesNotBlock() {
         int dow = today.getDayOfWeek().getValue() - 1;
         when(scheduleRepository.findByBarber_IdAndDateOfWeekAndIsOffOrderByStartTimeAsc(3, dow, false))
                 .thenReturn(List.of(schedule(10, user(3, UserRole.BARBER), dow, LocalTime.of(9, 0), LocalTime.of(9, 30), false)));
@@ -819,7 +818,7 @@ class TestcaseBookingScheduleTest {
         assertThat(result.availableSlots()).hasSize(1);
     }
 
-    @Test void BS_079_availableSlots_cancelledBooking_doesNotBlock() {
+    @Test void availableSlots_cancelledBooking_doesNotBlock() {
         int dow = today.getDayOfWeek().getValue() - 1;
         when(scheduleRepository.findByBarber_IdAndDateOfWeekAndIsOffOrderByStartTimeAsc(3, dow, false))
                 .thenReturn(List.of(schedule(10, user(3, UserRole.BARBER), dow, LocalTime.of(9, 0), LocalTime.of(9, 30), false)));
@@ -828,7 +827,7 @@ class TestcaseBookingScheduleTest {
         assertThat(scheduleService.getAvailableSlots(3, today, 30).availableSlots()).hasSize(1);
     }
 
-    @Test void BS_080_availableSlots_slotEndsExactlyAtScheduleEnd() {
+    @Test void availableSlots_slotEndsExactlyAtScheduleEnd() {
         int dow = today.getDayOfWeek().getValue() - 1;
         when(scheduleRepository.findByBarber_IdAndDateOfWeekAndIsOffOrderByStartTimeAsc(3, dow, false))
                 .thenReturn(List.of(schedule(10, user(3, UserRole.BARBER), dow, LocalTime.of(9, 0), LocalTime.of(9, 30), false)));
@@ -837,7 +836,7 @@ class TestcaseBookingScheduleTest {
                 .contains(new AvailableSlotResponse.TimeSlot(LocalTime.of(9, 0), LocalTime.of(9, 30)));
     }
 
-    @Test void BS_081_availableSlots_slotWouldExceedScheduleEnd() {
+    @Test void availableSlots_slotWouldExceedScheduleEnd() {
         int dow = today.getDayOfWeek().getValue() - 1;
         when(scheduleRepository.findByBarber_IdAndDateOfWeekAndIsOffOrderByStartTimeAsc(3, dow, false))
                 .thenReturn(List.of(schedule(10, user(3, UserRole.BARBER), dow, LocalTime.of(9, 0), LocalTime.of(9, 45), false)));
@@ -846,7 +845,7 @@ class TestcaseBookingScheduleTest {
                 .containsExactly(new AvailableSlotResponse.TimeSlot(LocalTime.of(9, 0), LocalTime.of(9, 30)));
     }
 
-    @Test void BS_082_availableSlots_multipleSchedules_returnsSlotsPerSchedule() {
+    @Test void availableSlots_multipleSchedules_returnsSlotsPerSchedule() {
         User barber = user(3, UserRole.BARBER);
         int dow = today.getDayOfWeek().getValue() - 1;
         when(scheduleRepository.findByBarber_IdAndDateOfWeekAndIsOffOrderByStartTimeAsc(3, dow, false))
@@ -860,7 +859,7 @@ class TestcaseBookingScheduleTest {
                 new AvailableSlotResponse.TimeSlot(LocalTime.of(12, 0), LocalTime.of(13, 0)));
     }
 
-    @Test void BS_083_availableSlots_nonPositiveDuration_rejected() {
+    @Test void availableSlots_nonPositiveDuration_rejected() {
         assertThatThrownBy(() -> scheduleService.getAvailableSlots(3, today, 0))
                 .isInstanceOf(IllegalArgumentException.class);
         verifyNoInteractions(scheduleRepository, bookingRepository);
