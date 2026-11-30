@@ -123,7 +123,7 @@ Nếu không chỉ định profile khác, ứng dụng sử dụng profile `dev`
 Khi ứng dụng khởi động thành công, GraphQL endpoint mặc định có thể được truy cập tại:
 
 ```text
-http://localhost:8080/graphql
+http://localhost:8080/graphiql
 ```
 
 ### 4.4. Chạy test
