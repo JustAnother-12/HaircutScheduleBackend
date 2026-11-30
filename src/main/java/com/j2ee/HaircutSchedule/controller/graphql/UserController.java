@@ -141,7 +141,8 @@ public class UserController {
                 input.fullName(),
                 input.email(),
                 input.phone(),
-                input.role()
+                input.role(),
+                input.isActive()
         );
     }
 }

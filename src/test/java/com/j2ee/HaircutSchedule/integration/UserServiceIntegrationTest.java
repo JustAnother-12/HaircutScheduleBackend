@@ -331,6 +331,7 @@ class UserServiceIntegrationTest {
                 ArgumentValue.ofNullable("Updated Customer Name"),
                 ArgumentValue.omitted(),
                 ArgumentValue.omitted(),
+                ArgumentValue.omitted(),
                 ArgumentValue.omitted()
         );
 
@@ -416,6 +417,7 @@ class UserServiceIntegrationTest {
                 owner.getId(),
                 ArgumentValue.omitted(),
                 ArgumentValue.ofNullable(another.getEmail()),
+                ArgumentValue.omitted(),
                 ArgumentValue.omitted(),
                 ArgumentValue.omitted()
         )).isInstanceOf(ResourceAlreadyExistedException.class)

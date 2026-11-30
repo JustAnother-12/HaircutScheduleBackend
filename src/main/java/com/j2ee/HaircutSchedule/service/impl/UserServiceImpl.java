@@ -280,7 +280,8 @@ public class UserServiceImpl implements UserService {
             ArgumentValue<String> fullName,
             ArgumentValue<String> email,
             ArgumentValue<String> phone,
-            ArgumentValue<UserRole> role
+            ArgumentValue<UserRole> role,
+            ArgumentValue<Boolean> isActive
     ) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Cannot find user with id: " + userId));
@@ -332,6 +333,14 @@ public class UserServiceImpl implements UserService {
                 throw new IllegalArgumentException("Role is required");
             }
             user.setRole(role.value());
+            changed = true;
+        }
+
+        if (ValidationUtils.isProvided(isActive)) {
+            if (isActive.value() == null) {
+                throw new IllegalArgumentException("isActive cannot be null");
+            }
+            user.setActive(isActive.value());
             changed = true;
         }
 

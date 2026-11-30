@@ -75,6 +75,7 @@ input UpdateUserInput {
     email: String
     phone: String
     role: UserRole
+    isActive: Boolean
 }
 
 # PAGINATION
