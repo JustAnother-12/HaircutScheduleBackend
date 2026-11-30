@@ -244,6 +244,7 @@ class UserControllerGraphQlTest {
                 GraphQlControllerTestSupport.providedArgumentValue("Updated"),
                 GraphQlControllerTestSupport.omittedArgumentValue(),
                 GraphQlControllerTestSupport.omittedArgumentValue(),
+                GraphQlControllerTestSupport.omittedArgumentValue(),
                 GraphQlControllerTestSupport.omittedArgumentValue()
         )).thenReturn(userResponse(9, UserRole.CUSTOMER));
 
@@ -254,6 +255,7 @@ class UserControllerGraphQlTest {
         verify(userService).updateUser(
                 eq(9),
                 GraphQlControllerTestSupport.providedArgumentValue("Updated"),
+                GraphQlControllerTestSupport.omittedArgumentValue(),
                 GraphQlControllerTestSupport.omittedArgumentValue(),
                 GraphQlControllerTestSupport.omittedArgumentValue(),
                 GraphQlControllerTestSupport.omittedArgumentValue()
