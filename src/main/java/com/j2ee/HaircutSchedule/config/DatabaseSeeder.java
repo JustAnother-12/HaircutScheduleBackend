@@ -5,8 +5,10 @@ import com.j2ee.HaircutSchedule.enums.BookingStatus;
 import com.j2ee.HaircutSchedule.enums.UserRole;
 import com.j2ee.HaircutSchedule.repository.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,6 +45,37 @@ public class DatabaseSeeder implements CommandLineRunner {
 
     private final PasswordEncoder passwordEncoder;
 
+    @Value("${app.seed.reset:false}")
+    private boolean resetBeforeSeeding;
+
+    private final JdbcTemplate jdbcTemplate;
+
+    private void resetDatabase() {
+
+        System.out.println("""
+
+            =========================================
+            WARNING: RESETTING DATABASE
+            =========================================
+            All existing application data will be deleted.
+            =========================================
+            """);
+
+        jdbcTemplate.execute("""
+            TRUNCATE TABLE
+                booking_services,
+                bookings,
+                barber_schedules,
+                session_tokens,
+                social_accounts,
+                users,
+                services
+            RESTART IDENTITY CASCADE
+            """);
+
+        System.out.println("Database reset completed.");
+    }
+
 
     @Override
     @Transactional
@@ -50,60 +83,67 @@ public class DatabaseSeeder implements CommandLineRunner {
 
         System.out.println("Starting database seeding...");
 
-        // Do not insert sample data into a non-empty database.
-        if (userRepository.count() > 0
-                || serviceRepository.count() > 0) {
+        if (resetBeforeSeeding) {
 
-            System.out.println(
-                    "Database already contains data. Skipping seeding."
-            );
+            resetDatabase();
 
-            return;
+        } else {
+
+            // Do not insert sample data into a non-empty database.
+            if (userRepository.count() > 0
+                    || serviceRepository.count() > 0) {
+
+                System.out.println(
+                        "Database already contains data. Skipping seeding."
+                );
+
+                return;
+            }
         }
 
-        // 1. SERVICES
-        List<Service> services = seedServices();
+            // 1. SERVICES
+            List<Service> services = seedServices();
 
-        List<Service> activeServices = services.stream()
-                .filter(Service::isActive)
-                .toList();
-
-
-        // 2. ADMIN
-        User admin = seedAdmin();
+            List<Service> activeServices = services.stream()
+                    .filter(Service::isActive)
+                    .toList();
 
 
-        // 3. BARBERS
-        List<User> barbers = seedBarbers();
+            // 2. ADMIN
+            User admin = seedAdmin();
 
 
-        // 4. CUSTOMERS
-        List<User> customers = seedCustomers();
+            // 3. BARBERS
+            List<User> barbers = seedBarbers();
 
 
-        // 5. BARBER SCHEDULES
-        List<BarberSchedule> schedules =
-                seedBarberSchedules(barbers);
+            // 4. CUSTOMERS
+            List<User> customers = seedCustomers();
 
 
-        // 6. HISTORICAL BOOKINGS
-        List<Booking> bookings = seedHistoricalBookings(
-                barbers,
-                customers,
-                activeServices
-        );
+            // 5. BARBER SCHEDULES
+            List<BarberSchedule> schedules =
+                    seedBarberSchedules(barbers);
 
 
-        // 7. SUMMARY
-        printSummary(
-                admin,
-                barbers,
-                customers,
-                services,
-                activeServices,
-                schedules,
-                bookings
-        );
+            // 6. HISTORICAL BOOKINGS
+            List<Booking> bookings = seedHistoricalBookings(
+                    barbers,
+                    customers,
+                    activeServices
+            );
+
+
+            // 7. SUMMARY
+            printSummary(
+                    admin,
+                    barbers,
+                    customers,
+                    services,
+                    activeServices,
+                    schedules,
+                    bookings
+            );
     }
 
 
