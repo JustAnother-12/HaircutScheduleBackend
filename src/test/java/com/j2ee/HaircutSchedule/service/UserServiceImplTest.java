@@ -742,7 +742,8 @@ class UserServiceImplTest {
                 ArgumentValue.ofNullable("Updated Customer"),
                 ArgumentValue.omitted(),
                 ArgumentValue.omitted(),
-                ArgumentValue.ofNullable(UserRole.BARBER)
+                ArgumentValue.ofNullable(UserRole.BARBER),
+                ArgumentValue.omitted()
         );
 
         // Assert
@@ -753,6 +754,28 @@ class UserServiceImplTest {
 
         assertThat(result.fullName()).isEqualTo("Updated Customer");
         assertThat(result.role()).isEqualTo(UserRole.BARBER);
+    }
+
+    @Test
+    void updateUser_isActiveProvided_updatesActiveStatus() {
+        User user = createCustomer();
+
+        when(userRepository.findById(user.getId()))
+                .thenReturn(Optional.of(user));
+        when(userMapper.toResponse(user))
+                .thenAnswer(invocation -> mapUser(invocation.getArgument(0)));
+
+        UserResponse result = userService.updateUser(
+                user.getId(),
+                ArgumentValue.omitted(),
+                ArgumentValue.omitted(),
+                ArgumentValue.omitted(),
+                ArgumentValue.omitted(),
+                ArgumentValue.ofNullable(false)
+        );
+
+        assertThat(user.isActive()).isFalse();
+        assertThat(result.isActive()).isFalse();
     }
 
     @Test
@@ -789,6 +812,7 @@ class UserServiceImplTest {
                         ArgumentValue.omitted(),
                         ArgumentValue.ofNullable("taken@example.com"),
                         ArgumentValue.omitted(),
+                        ArgumentValue.omitted(),
                         ArgumentValue.omitted()
                 )
         )
@@ -802,6 +826,7 @@ class UserServiceImplTest {
                         ArgumentValue.omitted(),
                         ArgumentValue.omitted(),
                         ArgumentValue.ofNullable("0912345678"),
+                        ArgumentValue.omitted(),
                         ArgumentValue.omitted()
                 )
         )
@@ -831,6 +856,7 @@ class UserServiceImplTest {
                         ArgumentValue.ofNullable("Updated Customer"),
                         ArgumentValue.omitted(),
                         ArgumentValue.omitted(),
+                        ArgumentValue.omitted(),
                         ArgumentValue.omitted()
                 )
         )
@@ -852,6 +878,7 @@ class UserServiceImplTest {
         assertThatThrownBy(() ->
                 userService.updateUser(
                         user.getId(),
+                        ArgumentValue.omitted(),
                         ArgumentValue.omitted(),
                         ArgumentValue.omitted(),
                         ArgumentValue.omitted(),

@@ -59,6 +59,7 @@ public interface UserService {
             ArgumentValue<String> fullName,
             ArgumentValue<String> email,
             ArgumentValue<String> phone,
-            ArgumentValue<UserRole> role
+            ArgumentValue<UserRole> role,
+            ArgumentValue<Boolean> isActive
     );
 }
