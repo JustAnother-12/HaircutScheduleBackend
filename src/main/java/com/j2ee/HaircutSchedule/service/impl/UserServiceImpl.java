@@ -11,6 +11,7 @@ import com.j2ee.HaircutSchedule.exception.ResourceNotFoundException;
 import com.j2ee.HaircutSchedule.mapper.UserMapper;
 import com.j2ee.HaircutSchedule.repository.SessionRepository;
 import com.j2ee.HaircutSchedule.repository.UserRepository;
+import com.j2ee.HaircutSchedule.service.AuthService;
 import com.j2ee.HaircutSchedule.service.UserService;
 import com.j2ee.HaircutSchedule.util.PageUtils;
 import com.j2ee.HaircutSchedule.util.ValidationUtils;
@@ -341,6 +342,16 @@ public class UserServiceImpl implements UserService {
                 throw new IllegalArgumentException("isActive cannot be null");
             }
             user.setActive(isActive.value());
+
+            // revoke sessions
+            if(!isActive.value()) {
+                Instant now = clock.instant();
+                sessionRepository.findAllByUserAndRevokedAtIsNull(user)
+                        .forEach(session ->
+                                session.setRevokedAt(now)
+                        );
+            }
+
             changed = true;
         }
 

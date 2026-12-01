@@ -133,23 +133,14 @@ public class BarberScheduleServiceImpl implements BarberScheduleService {
         Integer validDayOfWeek = ValidationUtils.requireDateOfWeek(dayOfWeek);
         ValidationUtils.requireValidTimeRange(startTime, endTime);
 
-        // Keep prior shifts active so adding one does not hide valid booking times; reject overlaps to avoid duplicate slots.
-        if (Boolean.FALSE.equals(isOff)) {
-            boolean overlapsExistingSchedule = scheduleRepository
-                    .findByBarber_IdAndDateOfWeekOrderByStartTimeAsc(barberId, validDayOfWeek)
-                    .stream()
-                    .filter(existing -> !existing.isOff())
-                    .anyMatch(existing ->
-                            startTime.isBefore(existing.getEndTime())
-                                    && endTime.isAfter(existing.getStartTime())
-                    );
-
-            if (overlapsExistingSchedule) {
-                throw new IllegalArgumentException(
-                        "Schedule overlaps with an existing working schedule"
-                );
-            }
-        }
+        checkScheduleOverlaps(
+                barberId,
+                validDayOfWeek,
+                startTime,
+                endTime,
+                isOff,
+                null
+        );
 
         BarberSchedule schedule = BarberSchedule.builder()
                 .barber(barber)
@@ -184,18 +175,29 @@ public class BarberScheduleServiceImpl implements BarberScheduleService {
 
         BarberSchedule schedule = getBarberScheduleById(scheduleId, barberId);
 
+        // Keep the current values as defaults.
+        Integer updatedDayOfWeek = schedule.getDateOfWeek();
+        LocalTime updatedStartTime = schedule.getStartTime();
+        LocalTime updatedEndTime = schedule.getEndTime();
+        boolean updatedIsOff = schedule.isOff();
+
         boolean changed = false;
 
         if(ValidationUtils.isProvided(dayOfWeek)){
-            schedule.setDateOfWeek(ValidationUtils.requireDateOfWeek(dayOfWeek.value()));
+            updatedDayOfWeek = ValidationUtils.requireDateOfWeek(
+                    dayOfWeek.value()
+            );
             changed = true;
         }
 
         if(ValidationUtils.isProvided(isOff)){
-            if(isOff.value() == null)
-                throw new IllegalArgumentException("Is off cannot be null");
+            if (isOff.value() == null) {
+                throw new IllegalArgumentException(
+                        "Is off cannot be null"
+                );
+            }
 
-            schedule.setOff(isOff.value());
+            updatedIsOff = isOff.value();
             changed = true;
         }
 
@@ -206,7 +208,7 @@ public class BarberScheduleServiceImpl implements BarberScheduleService {
                 );
             }
 
-            schedule.setStartTime(startTime.value());
+            updatedStartTime = startTime.value();
             changed = true;
         }
 
@@ -217,20 +219,38 @@ public class BarberScheduleServiceImpl implements BarberScheduleService {
                 );
             }
 
-            schedule.setEndTime(endTime.value());
+            updatedEndTime = endTime.value();
             changed = true;
         }
-
-        ValidationUtils.requireValidTimeRange(
-                schedule.getStartTime(),
-                schedule.getEndTime()
-        );
 
         if (!changed) {
             throw new IllegalArgumentException(
                     "At least one field must be provided"
             );
         }
+
+        // Validate the final time range.
+        ValidationUtils.requireValidTimeRange(
+                updatedStartTime,
+                updatedEndTime
+        );
+
+        // Check whether the new schedule overlaps another working schedule.
+        // Exclude the current schedule from this comparison.
+        checkScheduleOverlaps(
+                barberId,
+                updatedDayOfWeek,
+                updatedStartTime,
+                updatedEndTime,
+                updatedIsOff,
+                scheduleId
+        );
+
+        // Apply changes only after all validations pass.
+        schedule.setDateOfWeek(updatedDayOfWeek);
+        schedule.setStartTime(updatedStartTime);
+        schedule.setEndTime(updatedEndTime);
+        schedule.setOff(updatedIsOff);
 
         return scheduleMapper.toResponse(schedule);
     }
@@ -333,6 +353,45 @@ public class BarberScheduleServiceImpl implements BarberScheduleService {
                 .slotDurationMinutes(slotDurationMinutes)
                 .availableSlots(availableSlot)
                 .build();
+    }
+
+    private void checkScheduleOverlaps(
+            Integer barberId,
+            Integer dayOfWeek,
+            LocalTime startTime,
+            LocalTime endTime,
+            boolean isOff,
+            Integer excludedScheduleId
+    ) {
+        // Day-off schedules do not contribute to working availability.
+        if (isOff) {
+            return;
+        }
+
+        boolean overlapsExistingSchedule = scheduleRepository
+                .findByBarber_IdAndDateOfWeekOrderByStartTimeAsc(
+                        barberId,
+                        dayOfWeek
+                )
+                .stream()
+                .filter(existing -> !existing.isOff())
+
+                // Ignore the schedule currently being updated.
+                .filter(existing ->
+                        excludedScheduleId == null
+                                || !excludedScheduleId.equals(existing.getId())
+                )
+
+                .anyMatch(existing ->
+                        startTime.isBefore(existing.getEndTime())
+                                && endTime.isAfter(existing.getStartTime())
+                );
+
+        if (overlapsExistingSchedule) {
+            throw new IllegalArgumentException(
+                    "Schedule overlaps with an existing working schedule"
+            );
+        }
     }
 
     private User getBarberById(Integer id){

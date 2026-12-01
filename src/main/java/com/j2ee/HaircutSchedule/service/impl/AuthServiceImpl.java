@@ -220,6 +220,10 @@ public class AuthServiceImpl implements AuthService {
                     );
 
             User user = session.getUser();
+
+            if(!user.isActive())
+                throw new ResourceNotFoundException("No active user found with the requested refresh token");
+
             String email = user.getEmail();
 
             // create a new set of refresh and access token

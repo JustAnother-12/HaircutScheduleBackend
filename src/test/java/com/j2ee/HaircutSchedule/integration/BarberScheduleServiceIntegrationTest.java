@@ -506,4 +506,167 @@ class BarberScheduleServiceIntegrationTest {
         assertThat(result.availableSlots())
                 .allMatch(slot -> !slot.endTime().isAfter(LocalTime.of(9, 50)));
     }
+
+    @Test
+    void updateSchedule_rejectsOverlappingTimeWithAnotherSchedule() {
+        // Arrange
+        User barber = fixtures.barberA();
+
+        BarberSchedule target = fixtures.saveSchedule(
+                barber,
+                0,
+                LocalTime.of(8, 0),
+                LocalTime.of(12, 0),
+                false
+        );
+
+        fixtures.saveSchedule(
+                barber,
+                0,
+                LocalTime.of(13, 0),
+                LocalTime.of(17, 0),
+                false
+        );
+
+        // Execute & Assert
+        assertThatThrownBy(() ->
+                scheduleService.updateBarberSchedule(
+                        barber,
+                        barber.getId(),
+                        target.getId(),
+                        ArgumentValue.omitted(),
+                        ArgumentValue.ofNullable(LocalTime.of(11, 0)),
+                        ArgumentValue.ofNullable(LocalTime.of(14, 0)),
+                        ArgumentValue.omitted()
+                )
+        )
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage(
+                        "Schedule overlaps with an existing working schedule"
+                );
+
+        // Verify the original entity was not modified.
+        entityManager.clear();
+
+        BarberSchedule unchanged = scheduleRepository
+                .findById(target.getId())
+                .orElseThrow();
+
+        assertThat(unchanged.getStartTime())
+                .isEqualTo(LocalTime.of(8, 0));
+
+        assertThat(unchanged.getEndTime())
+                .isEqualTo(LocalTime.of(12, 0));
+    }
+
+    @Test
+    void updateSchedule_rejectsOverlapWhenChangingDayOfWeek() {
+        // Arrange
+        User barber = fixtures.barberA();
+
+        BarberSchedule target = fixtures.saveSchedule(
+                barber,
+                0,
+                LocalTime.of(8, 0),
+                LocalTime.of(12, 0),
+                false
+        );
+
+        fixtures.saveSchedule(
+                barber,
+                1,
+                LocalTime.of(10, 0),
+                LocalTime.of(14, 0),
+                false
+        );
+
+        // Execute & Assert
+        assertThatThrownBy(() ->
+                scheduleService.updateBarberSchedule(
+                        barber,
+                        barber.getId(),
+                        target.getId(),
+                        ArgumentValue.ofNullable(1),
+                        ArgumentValue.omitted(),
+                        ArgumentValue.omitted(),
+                        ArgumentValue.omitted()
+                )
+        )
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage(
+                        "Schedule overlaps with an existing working schedule"
+                );
+    }
+
+    @Test
+    void updateSchedule_doesNotTreatItselfAsOverlap() {
+        // Arrange
+        User barber = fixtures.barberA();
+
+        BarberSchedule target = fixtures.saveSchedule(
+                barber,
+                0,
+                LocalTime.of(8, 0),
+                LocalTime.of(12, 0),
+                false
+        );
+
+        // Execute
+        BarberScheduleResponse result =
+                scheduleService.updateBarberSchedule(
+                        barber,
+                        barber.getId(),
+                        target.getId(),
+                        ArgumentValue.omitted(),
+                        ArgumentValue.ofNullable(LocalTime.of(9, 0)),
+                        ArgumentValue.ofNullable(LocalTime.of(17, 0)),
+                        ArgumentValue.omitted()
+                );
+
+        // Assert
+        assertThat(result.startTime())
+                .isEqualTo(LocalTime.of(9, 0));
+
+        assertThat(result.endTime())
+                .isEqualTo(LocalTime.of(17, 0));
+    }
+
+    @Test
+    void updateSchedule_rejectsOverlapWhenEnablingWorkingSchedule() {
+        // Arrange
+        User barber = fixtures.barberA();
+
+        BarberSchedule target = fixtures.saveSchedule(
+                barber,
+                0,
+                LocalTime.of(8, 0),
+                LocalTime.of(12, 0),
+                true
+        );
+
+        fixtures.saveSchedule(
+                barber,
+                0,
+                LocalTime.of(10, 0),
+                LocalTime.of(14, 0),
+                false
+        );
+
+        // Execute & Assert
+        assertThatThrownBy(() ->
+                scheduleService.updateBarberSchedule(
+                        barber,
+                        barber.getId(),
+                        target.getId(),
+                        ArgumentValue.omitted(),
+                        ArgumentValue.omitted(),
+                        ArgumentValue.omitted(),
+                        ArgumentValue.ofNullable(false)
+                )
+        )
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage(
+                        "Schedule overlaps with an existing working schedule"
+                );
+    }
 }

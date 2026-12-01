@@ -54,6 +54,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                         UserDetails userDetails = userDetailsService.loadUserByUsername(email);
 
+                        if(userDetails instanceof CustomUserDetails customUserDetails
+                                && !customUserDetails.getUser().isActive()){
+                            throw new IllegalStateException("Requested User has been disabled");
+                        }
+
                         UsernamePasswordAuthenticationToken authentication =
                                 new UsernamePasswordAuthenticationToken(
                                         userDetails,
