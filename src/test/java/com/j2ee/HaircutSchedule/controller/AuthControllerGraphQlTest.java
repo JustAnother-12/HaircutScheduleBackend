@@ -17,6 +17,8 @@ import org.springframework.graphql.test.tester.GraphQlTester;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -281,8 +283,8 @@ class AuthControllerGraphQlTest {
                 .email("user@example.com")
                 .accessToken("access-token")
                 .refreshToken("refresh-token")
-                .accessExpiresAt(LocalDateTime.of(2026, 12, 1, 10, 0))
-                .refreshExpiresAt(LocalDateTime.of(2026, 12, 2, 10, 0))
+                .accessExpiresAt(OffsetDateTime.of(2026, 12, 1, 10, 0,0,0, ZoneOffset.UTC))
+                .refreshExpiresAt(OffsetDateTime.of(2026, 12, 2, 10, 0,0,0, ZoneOffset.UTC))
                 .tokenType("Bearer")
                 .build();
     }

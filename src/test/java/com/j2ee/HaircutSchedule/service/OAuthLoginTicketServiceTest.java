@@ -20,6 +20,8 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -60,8 +62,8 @@ public class OAuthLoginTicketServiceTest {
                 .email(EMAIL)
                 .accessToken("test-access-token")
                 .refreshToken("test-refresh-token")
-                .accessExpiresAt(LocalDateTime.of(2026, 11, 27, 10, 0))
-                .refreshExpiresAt(LocalDateTime.of(2026, 12, 27, 10, 0))
+                .accessExpiresAt(OffsetDateTime.of(2026, 11, 27, 10, 0, 0, 0, ZoneOffset.UTC))
+                .refreshExpiresAt(OffsetDateTime.of(2026, 12, 27, 10, 0, 0, 0, ZoneOffset.UTC))
                 .tokenType("Bearer")
                 .build();
     }
