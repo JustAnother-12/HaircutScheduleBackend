@@ -41,10 +41,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.time.Duration;
-import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
+import java.time.*;
 import java.util.List;
 import java.util.Optional;
 
@@ -168,7 +165,7 @@ class AuthServiceImplTest {
 
         assertThat(response.accessExpiresAt())
                 .isEqualTo(
-                        LocalDateTime.ofInstant(
+                        OffsetDateTime.ofInstant(
                                 FIXED_NOW.plus(
                                         Duration.ofHours(ACCESS_EXPIRATION_HOURS)
                                 ),
@@ -178,7 +175,7 @@ class AuthServiceImplTest {
 
         assertThat(response.refreshExpiresAt())
                 .isEqualTo(
-                        LocalDateTime.ofInstant(
+                        OffsetDateTime.ofInstant(
                                 FIXED_NOW.plus(
                                         Duration.ofDays(REFRESH_EXPIRATION_DAYS)
                                 ),
