@@ -27,7 +27,7 @@ public class BarberScheduleController {
     private final BarberScheduleService barberScheduleService;
 
     @QueryMapping
-    @PreAuthorize("hasAnyAuthority('ADMIN', 'BARBER', 'CUSTOMER')")
+    @PreAuthorize("hasAnyAuthority('ADMIN', 'BARBER')")
     public PageResponse<BarberScheduleResponse> barberSchedules(
             @Argument String barberId,
             @Argument Integer page,
