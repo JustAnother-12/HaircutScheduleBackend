@@ -236,8 +236,8 @@ public class AuthServiceImpl implements AuthService {
                     .email(email)
                     .accessToken(newAccessToken)
                     .refreshToken(newRefreshToken)
-                    .accessExpiresAt(LocalDateTime.now().plusHours(tokenProvider.jwtAccessExpirationHours))
-                    .refreshExpiresAt(LocalDateTime.now().plusDays(tokenProvider.jwtRefreshExpirationDays))
+                    .accessExpiresAt(OffsetDateTime.now(ZoneOffset.UTC).plusHours(tokenProvider.jwtAccessExpirationHours))
+                    .refreshExpiresAt(OffsetDateTime.now(ZoneOffset.UTC).plusDays(tokenProvider.jwtRefreshExpirationDays))
                     .tokenType("Bearer")
                     .build();
         }
@@ -360,14 +360,12 @@ public class AuthServiceImpl implements AuthService {
                 .accessToken(accessToken)
                 .refreshToken(refreshToken)
                 .accessExpiresAt(
-                        now.plus(Duration.ofHours(
-                                tokenProvider.jwtAccessExpirationHours
-                        )).atOffset(ZoneOffset.UTC).toLocalDateTime()
+                        now.plus(Duration.ofHours(tokenProvider.jwtAccessExpirationHours))
+                                .atOffset(ZoneOffset.UTC)
                 )
                 .refreshExpiresAt(
-                        now.plus(Duration.ofDays(
-                                tokenProvider.jwtRefreshExpirationDays
-                        )).atOffset(ZoneOffset.UTC).toLocalDateTime()
+                        now.plus(Duration.ofDays(tokenProvider.jwtRefreshExpirationDays))
+                                .atOffset(ZoneOffset.UTC)
                 )
                 .tokenType("Bearer")
                 .build();

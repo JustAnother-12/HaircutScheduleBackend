@@ -18,10 +18,10 @@ public class SessionMapper {
         return SessionResponse.builder()
                 .id(session.getId())
                 .userId(session.getUser().getId())
-                .lastActivityAt(session.getLastActivityAt())
-                .expiredAt(session.getExpiredAt())
-                .revokedAt(session.getRevokedAt())
-                .createdAt(session.getCreatedAt())
+                .lastActivityAt(toUtc(session.getLastActivityAt()))
+                .expiredAt(toUtc(session.getExpiredAt()))
+                .revokedAt(toUtc(session.getRevokedAt()))
+                .createdAt(toUtc(session.getCreatedAt()))
                 .build();
     }
 

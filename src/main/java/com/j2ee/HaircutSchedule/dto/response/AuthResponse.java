@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import lombok.Builder;
 
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 
 @Builder
 @JsonPropertyOrder({
@@ -17,7 +18,7 @@ public record AuthResponse(
         String email,
         String accessToken,
         String refreshToken,
-        LocalDateTime accessExpiresAt,
-        LocalDateTime refreshExpiresAt,
+        OffsetDateTime accessExpiresAt,
+        OffsetDateTime refreshExpiresAt,
         String tokenType
 ) {}
